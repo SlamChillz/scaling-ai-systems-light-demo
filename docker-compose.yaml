@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  frontend:
+    build: ./frontend
+    ports:
+      - "8000:8000"
+    environment:
+      - AI_SERVICE_URL=http://ai-service:8001
+      - DB_URL=postgresql://user:password@db:5432/mydb
+    depends_on:
+      - ai-service
+      - db
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+
+  ai-service:
+    build: ./ai-service
+    # ports:
+      # - "8001:8001"
+    environment:
+      - LOAD_THRESHOLD=10
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  db:
+    image: postgres:13
+    environment:
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=mydb
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+
+  # load-generator:
+  #   image: alpine
+  #   command: sh -c "while true; do wget -q -O- http://frontend:8000; sleep 0.2; done"
+  #   depends_on:
+  #     - frontend
